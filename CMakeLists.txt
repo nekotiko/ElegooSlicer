@@ -610,6 +610,13 @@ if (SLIC3R_STATIC AND NOT SLIC3R_STATIC_EXCLUDE_CURL)
         message("OpenSSL libraries: ${OPENSSL_LIBRARIES}")
         target_include_directories(libcurl SYSTEM INTERFACE ${OPENSSL_INCLUDE_DIR})
         target_link_libraries(libcurl INTERFACE ${OPENSSL_LIBRARIES})
+        # The bundled static libcurl is built with zstd content-encoding support and
+        # references libzstd symbols (ZSTD_decompressStream, ZSTD_isError). Link the
+        # system libzstd dynamically so the final executable link resolves them.
+        find_library(ZSTD_LIBRARY NAMES zstd)
+        if (ZSTD_LIBRARY)
+            target_link_libraries(libcurl INTERFACE ${ZSTD_LIBRARY})
+        endif()
     endif()
 endif()
 
@@ -721,6 +728,14 @@ find_package(OpenVDB 5.0 COMPONENTS openvdb)
 if(OpenVDB_FOUND)
     slic3r_remap_configs(IlmBase::Half RelWithDebInfo Release)
     slic3r_remap_configs(Blosc::blosc RelWithDebInfo Release)
+    # The bundled OpenVDB find module records Blosc only as an
+    # IMPORTED_LINK_DEPENDENT_LIBRARIES entry, which applies to runtime resolution
+    # of a *shared* OpenVDB. The bundled OpenVDB is static (libopenvdb.a), so the
+    # blosc objects never reach the link line and blosc_* symbols go unresolved.
+    # Add Blosc to OpenVDB's link interface so every consumer links it after openvdb.
+    if (TARGET Blosc::blosc)
+        target_link_libraries(OpenVDB::openvdb INTERFACE Blosc::blosc)
+    endif ()
 else ()
     message(FATAL_ERROR "OpenVDB could not be found with the bundled find module. "
                    "You can try to specify the find module location of your "

@@ -33,7 +33,9 @@ elegooslicer_add_cmake_project(elegoolink
 
     GIT_REPOSITORY      https://github.com/ELEGOO-3D/elegoo-link.git
     GIT_TAG             v1.0.0
-    
+
+    PATCH_COMMAND git apply --verbose --ignore-space-change --whitespace=fix ${CMAKE_CURRENT_LIST_DIR}/0001-gcc14-missing-algorithm-include.patch
+
     DEPENDS 
         dep_ixwebsocket 
         dep_PahoMqttCpp

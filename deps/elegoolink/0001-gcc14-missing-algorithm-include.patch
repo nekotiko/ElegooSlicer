@@ -1,0 +1,10 @@
+diff --git a/include/events/event_system.h b/include/events/event_system.h
+index 245857a..c90e0b2 100644
+--- a/include/events/event_system.h
++++ b/include/events/event_system.h
+@@ -1,4 +1,5 @@
+ #pragma once
++#include <algorithm>
+ 
+ #include <functional>
+ #include <unordered_map>

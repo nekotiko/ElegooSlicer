@@ -1,0 +1,11 @@
+#!/bin/bash
+# Minimal Gentoo dependency descriptor for ElegooSlicer build_linux.sh
+# Dependencies are managed via Portage; this file just signals their presence.
+
+FOUND_GTK3=$(pkg-config --exists gtk+-3.0 && echo 1)
+FOUND_GTK3_DEV=$(pkg-config --exists gtk+-3.0 && echo 1)
+
+if [ -n "${UPDATE_LIB}" ]; then
+    echo "On Gentoo, install dependencies via emerge (see comments in this file)."
+    echo "Skipping automatic package installation."
+fi
