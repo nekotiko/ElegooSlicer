@@ -290,3 +290,71 @@ ldd build/src/Release/elegoo-slicer | grep -iE 'webkit|soup'
 | `CMakeLists.txt` | Link `Blosc::blosc` into the `OpenVDB::openvdb` interface (§3.5) |
 
 **Remove:** `scripts/linux.d/'gentoo'` (stop-gap, superseded by the parser fix).
+
+---
+
+## 8. Running the app
+
+After a successful build:
+
+```bash
+cd /path/to/ElegooSlicer
+./build/src/Release/elegoo-slicer
+```
+
+- Run it with the **full path from the repo root** (as above). The binary locates
+  its assets via a relative path that lands on `build/resources` (a symlink to the
+  repo's `resources/`); launching from inside `build/src/Release/` breaks that lookup.
+- No `LD_LIBRARY_PATH` is needed — the bundled deps and Agora libraries are baked
+  into the binary's RUNPATH.
+- Benign `Gtk-CRITICAL` / `Cannot register URI scheme` warnings on stderr are normal
+  for this wxGTK-based app and do not affect functionality.
+
+To build a portable, self-contained `.AppImage`:
+
+```bash
+cd build/src/Release && ./build_linux_image.sh
+```
+
+---
+
+## 9. Updating from upstream (fork workflow)
+
+This repo is maintained as a fork so upstream ELEGOO-3D changes can be pulled in and
+rebuilt. The changes in §3 live on a dedicated branch (`gentoo-build`); `main` stays a
+clean mirror of upstream.
+
+**Remote layout** (`git remote -v`):
+
+| Remote | Points to | Used for |
+|--------|-----------|----------|
+| `origin` | your fork (`github.com/<you>/ElegooSlicer`) | pushing your work |
+| `upstream` | `github.com/ELEGOO-3D/ElegooSlicer` | pulling new changes |
+
+First-time setup (if cloning fresh):
+
+```bash
+gh repo fork ELEGOO-3D/ElegooSlicer --clone=false      # create your fork
+git remote rename origin upstream
+git remote add origin git@github.com:<you>/ElegooSlicer.git
+```
+
+**Pull in new upstream changes and rebuild:**
+
+```bash
+git fetch upstream
+git checkout gentoo-build
+git rebase upstream/main          # replay the §3 changes on top of latest upstream
+# resolve any conflicts (most likely only in CMakeLists.txt / build_linux.sh)
+git push --force-with-lease       # update your fork's branch
+
+# rebuild (see §4–§5)
+export CMAKE_POLICY_VERSION_MINIMUM=3.5
+export ELEGOO_EXTRA_BUILD_ARGS="-DOPENVDB_FIND_MODULE_PATH=$PWD/deps/build/destdir/usr/local/lib64/cmake/OpenVDB -Delegoolink_DIR=$PWD/deps/build/destdir/usr/local/lib/cmake/elegoolink"
+./build_linux.sh -d               # only if bundled deps changed upstream
+./build_linux.sh -s
+```
+
+> **Tip:** If a fix from §3 gets merged upstream, drop it from `gentoo-build` during
+> the next rebase — upstream then carries it and your branch shrinks to the
+> still-needed Gentoo-specific bits.
